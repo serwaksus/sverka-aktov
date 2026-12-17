@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сверка Актов за 15 секунд — 1С, Excel и PDF с мостом до 0,00 ₽</title>
+  <meta name="description" content="Telegram-бот и сервис для бухгалтеров: автоматическая сверка актов 1С Excel и PDF за 15 секунд, математический мост расхождений до 0,00 ₽, выписка и готовое письмо контрагенту.">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111a2e;
+      --card: #16223b;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-2: #38bdf8;
+      --warn: #f59e0b;
+      --ok: #22c55e;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(20,184,166,.14), transparent 45%),
+                  radial-gradient(circle at 85% 10%, rgba(56,189,248,.12), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 17, 32, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 64px; gap: 16px;
+    }
+    .brand { font-weight: 700; font-size: 18px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 0 12px var(--accent); }
+    .nav-links { display: flex; gap: 20px; align-items: center; font-size: 14px; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 20px; border-radius: 12px; font-weight: 600; font-size: 15px;
+      cursor: pointer; border: 1px solid transparent; transition: transform .12s ease, opacity .15s ease, border-color .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #0d9488);
+      color: #041311; box-shadow: 0 8px 24px rgba(20, 184, 166, 0.28);
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,.04); border-color: var(--border); color: var(--text);
+    }
+    .btn-ghost:hover { border-color: rgba(20,184,166,.5); }
+    section { padding: 64px 0; }
+    .hero { padding: 72px 0 48px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      background: rgba(20, 184, 166, 0.12); color: #5eead4; border: 1px solid rgba(20, 184, 166, 0.3);
+      margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.12; letter-spacing: -0.03em; margin-bottom: 18px; max-width: 820px; }
+    .lead { font-size: clamp(16px, 2vw, 19px); color: var(--muted); max-width: 720px; margin-bottom: 28px; }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 32px; }
+    .trust-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .trust-item {
+      background: rgba(17,26,46,.75); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; font-size: 14px; color: var(--muted);
+    }
+    .trust-item strong { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+    .sec-title { font-size: clamp(24px, 3.5vw, 34px); letter-spacing: -0.02em; margin-bottom: 10px; }
+    .sec-sub { color: var(--muted); max-width: 700px; margin-bottom: 30px; font-size: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px;
+    }
+    .card h3 { font-size: 18px; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 14.5px; }
+    .bridge-box {
+      background: #090f1d; border: 1px solid rgba(56,189,248,.28); border-radius: var(--radius);
+      padding: 22px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px; overflow-x: auto; line-height: 1.65;
+    }
+    .ok { color: #4ade80; font-weight: 700; }
+    .warn { color: #fbbf24; font-weight: 600; }
+    .muted { color: #94a3b8; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 16px; align-items: stretch; }
+    .plan {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px 20px; display: flex; flex-direction: column; justify-content: space-between;
+      position: relative;
+    }
+    .plan.featured {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(20,184,166,.12), rgba(17,26,46,.95) 45%);
+      box-shadow: 0 12px 32px rgba(20,184,166,.14);
+    }
+    .badge {
+      position: absolute; top: -12px; right: 16px;
+      background: var(--accent); color: #041311; font-size: 12px; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .price { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 12px 0 4px; }
+    .price small { font-size: 14px; font-weight: 500; color: var(--muted); }
+    .plan ul { list-style: none; margin: 16px 0 22px; display: grid; gap: 9px; font-size: 14px; color: #cbd5e1; }
+    .plan li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .step-num {
+      width: 32px; height: 32px; border-radius: 10px; background: rgba(20,184,166,.16);
+      color: #5eead4; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 10px;
+    }
+    .faq { display: grid; gap: 12px; }
+    details {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
+    }
+    summary { font-weight: 600; cursor: pointer; font-size: 15.5px; }
+    details p { margin-top: 10px; color: var(--muted); font-size: 14.5px; }
+    .banner {
+      background: linear-gradient(135deg, rgba(56,189,248,.12), rgba(20,184,166,.10));
+      border: 1px solid rgba(56,189,248,.28); border-radius: var(--radius);
+      padding: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+    }
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0 44px;
+      color: var(--muted); font-size: 13.5px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .nav-links a.hide-sm { display: none; }
+      section { padding: 44px 0; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#"><span class="dot"></span>Сверка Актов</a>
+    <nav class="nav-links">
+      <a class="hide-sm" href="#how">Как работает</a>
+      <a class="hide-sm" href="#tariffs">Тарифы (₽ / СБП)</a>
+      <a class="hide-sm" href="#faq">Вопросы</a>
+      <a class="btn btn-primary" style="padding:8px 14px; font-size:13.5px;" href="https://t.me/sverka_aktov_beta_bot" target="_blank" rel="noopener">Открыть бота</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="pill">Годовое закрытие 2026 · Оплата в ₽ по СБП с чеком НПД</div>
+      <h1>Сверка актов 1С, Excel и PDF за 15 секунд — с мостом расхождений до 0,00 ₽</h1>
+      <p class="lead">
+        Отправьте два файла в Telegram-бот — ваш акт из 1С и акт от контрагента. Бот детерминированно сверит каждую копейку, найдёт сдвиги дат, частичные оплаты 1:N и вернёт чистый Excel с формулами, выписку и готовое письмо контрагенту.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://t.me/sverka_aktov_beta_bot" target="_blank" rel="noopener">Попробовать бесплатно в Telegram</a>
+        <a class="btn btn-ghost" href="#tariffs">Тарифы в рублях (СБП)</a>
+        <a class="btn btn-ghost" href="https://t.me/serwaksus?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%9D%D1%83%D0%B6%D0%BD%D0%B0%20%D1%81%D0%B2%D0%B5%D1%80%D0%BA%D0%B0%20%D1%81%D0%BB%D0%BE%D0%B6%D0%BD%D0%BE%D0%B3%D0%BE%20%D0%B0%D0%BA%D1%82%D0%B0%20%D0%BF%D0%BE%D0%B4%20%D0%BA%D0%BB%D1%8E%D1%87." target="_blank" rel="noopener">Заказать сверку под ключ</a>
+      </div>
+      <div class="trust-row">
+        <div class="trust-item"><strong>Точная математика в копейках</strong>Не «нейросеть на глаз»: формульный контроль моста = 0,00 ₽.</div>
+        <div class="trust-item"><strong>Любые кривые шаблоны 1С</strong>Снимает объединённые ячейки, зеркалит Дт↔Кт, понимает текстовый PDF.</div>
+        <div class="trust-item"><strong>Без хранения на диске</strong>Обработка в оперативной памяти, без внешнего OCR; подходят обезличенные копии.</div>
+        <div class="trust-item"><strong>Оплата по СБП + чек</strong>Обычные рубли без зарубежных карт и Stars. Официальный чек самозанятого (НПД).</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2 class="sec-title">Что вы получаете через 15 секунд</h2>
+      <p class="sec-sub">Никакой установки, внедрения 1С и привязки к ЭДО. Внутри бота есть кнопка «Демо» — можно проверить формат на тестовых актах за 3 секунды, ничего не загружая.</p>
+      <div class="grid-3" style="margin-bottom: 24px;">
+        <div class="card">
+          <h3>1. Полный Excel-отчёт (4 листа)</h3>
+          <p>«Сводка и мост», «Расхождения», «Сверено» и «Исходные данные». Все итоги связаны живыми формулами с автоматической проверкой сходимости сальдо.</p>
+        </div>
+        <div class="card">
+          <h3>2. Ловит сложные случаи</h3>
+          <p>Сдвиги дат на границе периода (отгрузка 30.12 — приход 09.01), одна отгрузка закрыта 2–3 частичными оплатами, расхождение по сумме по одному УПД, спорные группы 2×2.</p>
+        </div>
+        <div class="card">
+          <h3>3. Выписка + письмо контрагенту</h3>
+          <p>Отдельный 1-листовой Excel только с расхождениями (без внутренних примечаний) и готовый текст письма с точным перечнем недостающих УПД и оплат.</p>
+        </div>
+      </div>
+      <div class="bridge-box">
+        <div class="muted">Пример листа «Сводка и мост» (живые формулы Excel):</div>
+        <div>Сальдо конечное (наш учёт 1С): &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 482 350,00 ₽</div>
+        <div>Сальдо конечное (акт контрагента): &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 315 850,00 ₽</div>
+        <div>Разница сальдо к объяснению: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="warn">166 500,00 ₽</span></div>
+        <div class="muted">--------------------------------------------------------------</div>
+        <div>+ Документы только у нас (УПД № 00УТ-000142): &nbsp;&nbsp; +145 000,00 ₽</div>
+        <div>+ Разница суммы по УПД № 0000-00089: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; +21 500,00 ₽</div>
+        <div>~ Сдвиг дат (30.12 vs 09.01, сальдо не меняет): &nbsp;&nbsp;&nbsp; 0,00 ₽ <span class="warn">[Проверить]</span></div>
+        <div class="muted">--------------------------------------------------------------</div>
+        <div>Контроль моста (= Разница − Σ факторов): &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="ok">0,00 ₽  OK</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tariffs">
+    <div class="wrap">
+      <h2 class="sec-title">Простые тарифы в рублях (СБП и чек НПД)</h2>
+      <p class="sec-sub">Никаких зарубежных карт и Telegram Stars. Оплата переводом по СБП или счёту, официальный чек самозанятого для вашей бухгалтерии, активация в боте за 2 минуты.</p>
+
+      <div class="pricing-grid">
+        <div class="plan">
+          <div>
+            <h3>Бесплатный тест</h3>
+            <div class="price">0 ₽</div>
+            <p style="color:var(--muted); font-size:13.5px;">Проверить формат на своих актах</p>
+            <ul>
+              <li>Кнопка «Демо» (без загрузки файлов)</li>
+              <li>Бесплатные сверки в открытой бете</li>
+              <li>Полный Excel + выписка + письмо</li>
+            </ul>
+          </div>
+          <a class="btn btn-ghost" href="https://t.me/sverka_aktov_beta_bot" target="_blank" rel="noopener">Открыть @sverka_aktov_beta_bot</a>
+        </div>
+
+        <div class="plan">
+          <div>
+            <h3>Пакет 15 сверок</h3>
+            <div class="price">990 ₽ <small>/ разово</small></div>
+            <p style="color:var(--muted); font-size:13.5px;">Для бухгалтера в одной компании</p>
+            <ul>
+              <li>15 сверок без срока сгорания</li>
+              <li>Любой размер акта (Excel / PDF)</li>
+              <li>Официальный чек НПД</li>
+            </ul>
+          </div>
+          <a class="btn btn-ghost" href="https://t.me/serwaksus?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D0%9F%D0%B0%D0%BA%D0%B5%D1%82%2015%20%D1%81%D0%B2%D0%B5%D1%80%D0%BE%D0%BA%20(990%20%E2%82%BD)%20%D0%B2%20%40sverka_aktov_beta_bot." target="_blank" rel="noopener">Подключить за 990 ₽</a>
+        </div>
+
+        <div class="plan featured">
+          <div class="badge">Хит годового закрытия</div>
+          <div>
+            <h3>Сезон до 31 марта</h3>
+            <div class="price">4 900 ₽ <small>/ до 31.03</small></div>
+            <p style="color:#5eead4; font-size:13.5px;">Идеально для бухфирм и аутсорсеров</p>
+            <ul>
+              <li>Безлимит на сезон (до 900 сверок)</li>
+              <li>Приоритетная докрутка редкого шаблона за вечер</li>
+              <li>Разовая оплата без подписок и автосписаний</li>
+              <li>Официальный чек НПД для учёта</li>
+            </ul>
+          </div>
+          <a class="btn btn-primary" href="https://t.me/serwaksus?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%20%D0%A1%D0%B5%D0%B7%D0%BE%D0%BD%20%D0%B3%D0%BE%D0%B4%D0%BE%D0%B2%D0%BE%D0%B3%D0%BE%20%D0%B7%D0%B0%D0%BA%D1%80%D1%8B%D1%82%D0%B8%D1%8F%20%D0%B4%D0%BE%2031%20%D0%BC%D0%B0%D1%80%D1%82%D0%B0%20(4%20900%20%E2%82%BD)%20%D0%B2%20%40sverka_aktov_beta_bot." target="_blank" rel="noopener">Взять сезон за 4 900 ₽</a>
+        </div>
+
+        <div class="plan">
+          <div>
+            <h3>Бухфирма / Под ключ</h3>
+            <div class="price">2 490 ₽ <small>/ мес</small></div>
+            <p style="color:var(--muted); font-size:13.5px;">250 сверок/мес или разбор под ключ от 2 500 ₽</p>
+            <ul>
+              <li>250 сверок на 30 дней в боте</li>
+              <li>Или ручной разбор сложного акта/скана до 1 000 строк за 2 часа</li>
+              <li>Оплата по СБП + чек НПД</li>
+            </ul>
+          </div>
+          <a class="btn btn-ghost" href="https://t.me/serwaksus?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%98%D0%BD%D1%82%D0%B5%D1%80%D0%B5%D1%81%D1%83%D0%B5%D1%82%20%D1%82%D0%B0%D1%80%D0%B8%D1%84%20%D0%91%D1%83%D1%85%D1%84%D0%B8%D1%80%D0%BC%D0%B0%20(2%20490%20%E2%82%BD)%20%D0%B8%D0%BB%D0%B8%20%D1%81%D0%B2%D0%B5%D1%80%D0%BA%D0%B0%20%D0%BF%D0%BE%D0%B4%20%D0%BA%D0%BB%D1%8E%D1%87." target="_blank" rel="noopener">Написать @serwaksus</a>
+        </div>
+      </div>
+
+      <div class="steps" style="margin-top: 28px;">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3>Выберите тариф</h3>
+          <p>Нажмите кнопку нужного тарифа — откроется чат с <a href="https://t.me/serwaksus" style="color:#5eead4;">@serwaksus</a> (или напишите на <a href="mailto:serwaksus@gmail.com" style="color:#5eead4;">serwaksus@gmail.com</a>) с уже заполненным сообщением.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3>Оплата по СБП + чек</h3>
+          <p>Переводите сумму по СБП в любом банке РФ и сразу получаете официальный электронный чек самозанятого из приложения «Мой налог».</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3>Мгновенная активация</h3>
+          <p>Доступ начисляется на ваш Telegram ID за 2 минуты — бот сам пришлёт подтверждение, и можно сразу загружать акты.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" style="padding-top: 20px;">
+    <div class="wrap">
+      <h2 class="sec-title">Частые вопросы</h2>
+      <div class="faq" style="margin-top: 18px;">
+        <details>
+          <summary>Куда уходят файлы? Что с 152-ФЗ и коммерческой тайной?</summary>
+          <p>Бот не сохраняет акты на диск сервера и не отправляет их во внешние OCR-сервисы — расчёт идёт локально в оперативной памяти. Для полного спокойствия перед загрузкой можно убрать из файла названия компаний, ИНН и подписи: для точной сверки боту нужны только даты, номера документов и суммы Дт/Кт.</p>
+        </details>
+        <details>
+          <summary>У нас уже есть «1С:Сверка», зачем отдельный бот?</summary>
+          <p>«1С:Сверка» работает только когда у обеих сторон 1С и настроен обмен. Наш бот закрывает именно проблемный хвост контрагентов, которые шлют акты в Excel с объединёнными ячейками или в PDF на почту.</p>
+        </details>
+        <details>
+          <summary>Чем это лучше, чем загрузить акт в ChatGPT?</summary>
+          <p>Языковые модели на таблицах в 150–1 000 строк регулярно путают копейки, пропускают строки и не гарантируют сходимость сальдо. Наш движок считает чистой детерминированной математикой в копейках с формульным контролем моста 0,00 ₽ в Excel.</p>
+        </details>
+        <details>
+          <summary>А если мне нужен 100% офлайн-инструмент на компьютере без интернета?</summary>
+          <p>Для компаний с жёсткими требованиями ИБ у нас есть отдельная локальная программа <a href="https://serwaksus.github.io/anonimayzer/" style="color:#5eead4; font-weight:600;">«Анонимайзер»</a> (Windows, macOS, Astra Linux — 0 байт в сеть, сохраняет формулы Excel и закрашивает ПДн на сканах PDF).</p>
+        </details>
+      </div>
+
+      <div class="banner" style="margin-top: 28px;">
+        <div>
+          <h3 style="font-size:19px; margin-bottom:4px;">Горит сложный акт или нужен Excel-отчёт / финмодель?</h3>
+          <p style="color:var(--muted); font-size:14.5px;">Делаем под ключ: сверки со сканами, починка сложных Excel, P&amp;L, ДДС и юнит-экономика WB/Ozon.</p>
+        </div>
+        <a class="btn btn-primary" href="https://t.me/serwaksus" target="_blank" rel="noopener">Написать в Telegram (@serwaksus)</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div>© 2026 «Сверка Актов» · Бот: <a href="https://t.me/sverka_aktov_beta_bot" style="color:#5eead4;">@sverka_aktov_beta_bot</a></div>
+  <div>Связь и подключение: <a href="https://t.me/serwaksus" style="color:#5eead4;">@serwaksus</a> · <a href="mailto:serwaksus@gmail.com" style="color:#5eead4;">serwaksus@gmail.com</a></div>
+</footer>
+</body>
+</html>
